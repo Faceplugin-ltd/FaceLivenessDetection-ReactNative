@@ -18,49 +18,18 @@ Pod::Spec.new do |s|
   s.source_files  = "ios/**/*.{h,m,mm,swift}"
   s.swift_version = "5.0"
 
-  # Same engine binaries Face-Recognition-LivenessDetection-ReactNative embeds.
-  # FacePlugin.xcframework's device slice is named FacePPlugin.framework — link that
-  # name or ld looks for FacePlugin and fails.
-  frameworks = []
-  %w[
-    facerecognitionsdk.framework
-    FacePluginSDK.xcframework
-    FacePPlugin.framework
-    FaceDetect.xcframework
-  ].each do |name|
-    path = File.join(__dir__, "ios/Frameworks", name)
-    frameworks << "ios/Frameworks/#{name}" if File.directory?(path)
-  end
-  plugin_slice = File.join(__dir__, "ios/Frameworks/FacePlugin.xcframework/ios-arm64/FacePPlugin.framework")
-  if File.directory?(plugin_slice) && frameworks.none? { |p| p.include?("FacePPlugin") }
-    frameworks << "ios/Frameworks/FacePlugin.xcframework/ios-arm64/FacePPlugin.framework"
-  end
-  frameworks.uniq! { |p| File.basename(p, ".*") }
-  frameworks.reject! do |p|
-    p.end_with?(".framework") && frameworks.include?(p.sub(/\.framework\z/, ".xcframework"))
-  end
-
-  missing = %w[
-    facerecognitionsdk.framework
-    FacePluginSDK.xcframework
-    FaceDetect.xcframework
-  ].reject { |name| File.directory?(File.join(__dir__, "ios/Frameworks", name)) }
-  if frameworks.none? { |p| p.include?("FacePPlugin") }
-    missing << "FacePPlugin.framework (or FacePlugin.xcframework/ios-arm64/FacePPlugin.framework)"
-  end
-
-  unless missing.empty?
+  # One engine: facerecognitionsdk.xcframework.
+  xc = File.join(__dir__, "ios/Frameworks/facerecognitionsdk.xcframework")
+  unless File.directory?(xc)
     raise Pod::Informative, <<~MSG
-      face-liveness-sdk: missing engine framework(s) in ios/Frameworks:
-        #{missing.join("\n  ")}
+      face-liveness-sdk: missing ios/Frameworks/facerecognitionsdk.xcframework.
 
-      They are the same binaries the native iOS app embeds. Get them from the
-      FaceRecognition-LivenessDetection-iOS release and drop them in
+      Get facerecognitionsdk.xcframework from the
+      FaceRecognition-LivenessDetection-iOS release and drop it in
       ios/Frameworks/, then run `pod install` again.
     MSG
   end
-
-  s.vendored_frameworks = frameworks
+  s.vendored_frameworks = "ios/Frameworks/facerecognitionsdk.xcframework"
 
   if respond_to?(:install_modules_dependencies, true)
     install_modules_dependencies(s)
